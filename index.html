@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จับฉลากหมายเลข ปีใหม่ 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  body { font-family: 'Sarabun', sans-serif; background: #1a1a2e; color: #fff; margin: 0; padding: 16px; display: flex; justify-content: center; }
+  .card { background: #16213e; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); border: 1px solid #0f3460; }
+  h1 { text-align: center; color: #ffd700; font-size: 22px; margin-top: 0; }
+  p { font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+  input { width: 100%; padding: 12px; margin: 8px 0 14px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; font-family: inherit; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 6px; font-family: inherit; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  .btn-green { background: #10b981; color: #fff; }
+  .btn-blue { background: #3b82f6; color: #fff; }
+  .btn-red { background: #ef4444; color: #fff; padding: 10px; font-size: 14px; }
+  .btn-outline { background: transparent; border: 1px solid #64748b; color: #cbd5e1; }
+  #qrcode { background: #fff; padding: 14px; border-radius: 12px; width: fit-content; margin: 14px auto; }
+  .result-box { background: #0f172a; border: 2px dashed #ffd700; border-radius: 14px; padding: 24px; text-align: center; margin-top: 16px; }
+  .big-char { font-size: 84px; font-weight: bold; color: #ffd700; line-height: 1.1; margin: 10px 0; }
+  .hidden { display: none; }
+  .badge { display: inline-block; background: #e11d48; padding: 4px 10px; border-radius: 20px; font-size: 12px; margin-bottom: 10px; }
+  .code-box { background: #0f172a; padding: 10px; border-radius: 8px; word-break: break-all; font-size: 12px; color: #38bdf8; border: 1px solid #1e293b; user-select: all; }
+  .player-list { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; margin: 10px 0; max-height: 200px; overflow-y: auto; }
+  .player-tag { display: inline-block; background: #1e293b; color: #4ade80; padding: 6px 12px; border-radius: 20px; margin: 4px; font-size: 14px; border: 1px solid #334155; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>🎉 จับฉลากหมายเลข</h1>
+
+  <div id="view-register">
+    <p>กรอกชื่อเล่นและรหัส PIN 6 หลัก (ใช้ล็อกผลของคุณ คนอื่นเปิดดูไม่ได้ถ้าไม่รู้ PIN)</p>
+    <input type="text" id="reg-name" maxlength="30" placeholder="ชื่อเล่นของคุณ (ห้ามซ้ำกับคนอื่น)">
+    <input type="tel" id="reg-pin" maxlength="6" inputmode="numeric" placeholder="ตั้งรหัส PIN 6 หลัก">
+    <button class="btn-green" id="reg-btn" onclick="submitRegister()">✅ ลงทะเบียนเข้าร่วม</button>
+
+    <div id="join-result" class="hidden" style="margin-top:16px; background:#0f172a; padding:14px; border-radius:10px; border:1px solid #10b981; text-align:center;">
+      <p style="color:#4ade80; font-weight:bold; margin:0;">🎉 ลงทะเบียนสำเร็จแล้ว!</p>
+      <p style="font-size:13px; margin:6px 0 0;">จำชื่อและ PIN ไว้ให้ดี รอผู้ดูแลสุ่มแล้วส่งลิงก์เปิดผลได้เลย</p>
+    </div>
+
+    <hr style="border-color:#1e293b; margin:20px 0;">
+    <button class="btn-outline" onclick="switchView('view-admin-login')">👑 สำหรับผู้ดูแล (1 คนดู)</button>
+  </div>
+
+  <div id="view-admin-login" class="hidden">
+    <span class="badge">โหมดผู้ดูแล</span>
+    <p>ใส่รหัสผู้ดูแลเพื่อเข้าใช้งาน</p>
+    <input type="password" id="admin-pass" placeholder="รหัสผู้ดูแล" autocomplete="off" onkeydown="if(event.key==='Enter')openAdmin()">
+    <button class="btn-gold" id="admin-btn" onclick="openAdmin()">🔓 เข้าสู่โหมดผู้ดูแล</button>
+    <button class="btn-outline" style="margin-top:14px;" onclick="switchView('view-register')">⬅️ กลับหน้าลงทะเบียน</button>
+  </div>
+
+  <div id="view-admin" class="hidden">
+    <span class="badge">โหมดผู้ดูแล (1 คนดู)</span>
+    <p><b>ขั้นที่ 1:</b> ให้คนในบ้านสแกน QR Code หรือกดลิงก์เพื่อลงทะเบียน</p>
+    <div id="qrcode"></div>
+    <div class="code-box" id="share-url"></div>
+    <button class="btn-blue" onclick="copyText('share-url')">📋 คัดลอกลิงก์หน้าลงทะเบียน</button>
+
+    <hr style="border-color:#1e293b; margin:18px 0;">
+
+    <p style="margin-bottom:4px;"><b>ขั้นที่ 2:</b> รายชื่อที่ลงทะเบียนแล้ว (<span id="player-count" style="color:#ffd700;">0</span> คน)</p>
+    <div class="player-list" id="live-players">กำลังโหลดรายชื่อ...</div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button class="btn-outline" style="margin-top:0; padding:10px; font-size:14px;" onclick="fetchPlayers()">🔄 รีเฟรช</button>
+      <button class="btn-red" style="margin-top:0;" onclick="clearPlayers()">🗑️ ล้างทั้งหมด</button>
+    </div>
+
+    <button class="btn-gold" id="draw-btn" onclick="drawThaiChars()">🎲 สุ่มแจกหมายเลข (ไม่ซ้ำกัน)</button>
+
+    <div id="admin-draw-done" class="hidden" style="margin-top:16px;">
+      <p style="color:#ffd700; font-weight:bold;">🎊 สุ่มเสร็จแล้ว (ปิดรับลงทะเบียนแล้ว) ส่งลิงก์นี้เข้ากลุ่มแชท:</p>
+      <div class="code-box" id="final-link"></div>
+      <button class="btn-green" onclick="copyText('final-link')">📋 คัดลอกลิงก์ผลจับฉลาก</button>
+    </div>
+
+    <button class="btn-outline" style="margin-top:14px;" onclick="logoutAdmin()">⬅️ ออกจากโหมดผู้ดูแล</button>
+  </div>
+
+  <div id="view-reveal" class="hidden">
+    <p>พิมพ์ชื่อของคุณ แล้วใส่รหัส PIN 6 หลักที่ตั้งไว้เพื่อเปิดดูหมายเลขของคุณ</p>
+    <input type="text" id="check-name" placeholder="ชื่อเล่นที่ลงทะเบียนไว้" autocomplete="off">
+    <input type="tel" id="check-pin" maxlength="6" inputmode="numeric" placeholder="กรอกรหัส PIN 6 หลักของคุณ">
+    <button class="btn-gold" id="reveal-btn" onclick="revealChar()">🎁 เปิดดูหมายเลขของฉัน</button>
+
+    <div id="secret-box" class="result-box hidden">
+      <div style="font-size:15px; color:#94a3b8;">หมายเลขของคุณคือ</div>
+      <div class="big-char" id="my-char">1</div>
+      <div style="font-size:14px; color:#4ade80;">ห้ามบอกใครนะ! จำหมายเลขนี้ไว้ได้เลย</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzEoZ3rb-t6bSNY-XzU6CoZ7sBuu4iAOUIFPq_dj9_O4Xtoo_OHoM0cBUFQ0gILwOQT7g/exec";
+  // หมายเหตุ: ต้อง Deploy Code.gs เป็นเวอร์ชันใหม่ แล้วแทน URL ข้างบนถ้า URL เปลี่ยน
+  // รหัสผู้ดูแลอยู่ฝั่งเซิร์ฟเวอร์ (Script Properties: ADMIN_PASS) ไม่อยู่ในโค้ดนี้
+
+  const MAX_PLAYERS = 100;
+  const PBKDF2_ROUNDS = 150000;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let gameData = [];
+  let currentPlayers = [];
+  let refreshTimer = null;
+  let adminPass = "";
+
+  async function api(payload) {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  function toB64u(bytes) {
+    let s = "";
+    bytes.forEach(b => s += String.fromCharCode(b));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64u(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    const bin = atob(str);
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  }
+  const encodeJSON = obj => toB64u(enc.encode(JSON.stringify(obj)));
+  const decodeJSON = str => JSON.parse(dec.decode(fromB64u(str)));
+
+  // ใช้ชื่อแบบ trim+lowercase ให้ตรงกันทั้งตอนเข้ารหัสและถอดรหัส
+  const normName = n => n.trim().toLowerCase();
+
+  async function deriveKey(name, pin, salt) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(normName(name) + "|" + pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: PBKDF2_ROUNDS, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+  async function encryptChar(name, pin, ch) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(name, pin, salt);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(ch)));
+    return { n: name, s: toB64u(salt), i: toB64u(iv), e: toB64u(ct) };
+  }
+  async function decryptChar(item, pin) {
+    const key = await deriveKey(item.n, pin, fromB64u(item.s));
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64u(item.i) }, key, fromB64u(item.e));
+    return dec.decode(pt);
+  }
+
+  window.addEventListener("load", loadFromHash);
+  window.addEventListener("hashchange", loadFromHash);
+
+  function loadFromHash() {
+    const h = window.location.hash;
+    if (!h.startsWith("#data=")) return;
+    try {
+      gameData = decodeJSON(h.slice(6));
+      if (!Array.isArray(gameData) || !gameData.every(x => x.n && x.s && x.i && x.e)) throw 0;
+      switchView('view-reveal');
+    } catch (e) {
+      alert("ลิงก์ข้อมูลไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากผู้ดูแล");
+    }
+  }
+
+  function switchView(viewId) {
+    ['view-register', 'view-admin-login', 'view-admin', 'view-reveal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById(viewId).classList.remove('hidden');
+    if (viewId !== 'view-admin' && refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  async function submitRegister() {
+    const name = document.getElementById('reg-name').value.trim();
+    const pin = document.getElementById('reg-pin').value.trim();
+    if (!name || !/^\d{6}$/.test(pin)) {
+      alert("กรุณากรอกชื่อ และตั้งรหัส PIN เป็นตัวเลข 6 หลักครับ");
+      return;
+    }
+    const btn = document.getElementById('reg-btn');
+    btn.disabled = true;
+    btn.textContent = "⏳ กำลังส่งรายชื่อ...";
+    try {
+      const data = await api({ action: "register", name, pin });
+      if (data.ok) {
+        document.getElementById('join-result').classList.remove('hidden');
+        document.getElementById('reg-name').value = "";
+        document.getElementById('reg-pin').value = "";
+      } else {
+        alert(data.msg || "ลงทะเบียนไม่สำเร็จ");
+      }
+    } catch (e) {
+      alert("เชื่อมต่อไม่สำเร็จ กรุณาลองกดใหม่อีกครั้งครับ");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✅ ลงทะเบียนเข้าร่วม";
+    }
+  }
+
+  async function openAdmin() {
+    const input = document.getElementById('admin-pass');
+    const pass = input.value;
+    if (!pass) return;
+    const btn = document.getElementById('admin-btn');
+    btn.disabled = true;
+    try {
+      const data = await api({ action: "list", pass });
+      if (!data.ok) {
+        alert(data.msg || "รหัสผู้ดูแลไม่ถูกต้องครับ");
+        input.value = "";
+        return;
+      }
+      adminPass = pass;
+      input.value = "";
+      switchView('view-admin');
+
+      const baseUrl = window.location.href.split('#')[0];
+      document.getElementById("share-url").textContent = baseUrl;
+      const box = document.getElementById("qrcode");
+      box.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(box, { text: baseUrl, width: 200, height: 200, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.L });
+      }
+      renderPlayers(data.list);
+      refreshTimer = setInterval(fetchPlayers, 5000);
+    } catch (e) {
+      alert("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function logoutAdmin() {
+    adminPass = "";
+    currentPlayers = [];
+    document.getElementById('final-link').textContent = "";
+    document.getElementById('admin-draw-done').classList.add('hidden');
+    switchView('view-register');
+  }
+
+  function renderPlayers(list) {
+    currentPlayers = list || [];
+    document.getElementById('player-count').textContent = currentPlayers.length;
+    const box = document.getElementById('live-players');
+    box.innerHTML = currentPlayers.length === 0
+      ? '<span style="color:#64748b; font-size:13px;">ยังไม่มีคนลงทะเบียน...</span>'
+      : currentPlayers.map(p => `<span class="player-tag">👤 ${escapeHtml(p.n)}</span>`).join('');
+  }
+
+  async function fetchPlayers() {
+    try {
+      const data = await api({ action: "list", pass: adminPass });
+      if (data.ok) renderPlayers(data.list);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function clearPlayers() {
+    if (!confirm("ต้องการล้างรายชื่อทั้งหมดและเปิดรับลงทะเบียนใหม่ใช่ไหม?")) return;
+    try {
+      const data = await api({ action: "clear", pass: adminPass });
+      if (!data.ok) { alert(data.msg || "ล้างรายชื่อไม่สำเร็จ"); return; }
+      document.getElementById('admin-draw-done').classList.add('hidden');
+      fetchPlayers();
+    } catch (e) {
+      alert("ล้างรายชื่อไม่สำเร็จ");
+    }
+  }
+
+  async function drawThaiChars() {
+    await fetchPlayers();
+    if (currentPlayers.length < 2) {
+      alert("ต้องมีผู้เข้าร่วมอย่างน้อย 2 คนขึ้นไปครับ");
+      return;
+    }
+    if (currentPlayers.length > MAX_PLAYERS) {
+      alert(`รองรับสูงสุด ${MAX_PLAYERS} คนครับ`);
+      return;
+    }
+    if (!confirm(`สุ่มให้ ${currentPlayers.length} คน และปิดรับลงทะเบียน ใช่ไหม?`)) return;
+
+    const pool = currentPlayers.map((_, i) => String(i + 1));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const btn = document.getElementById('draw-btn');
+    btn.disabled = true;
+    try {
+      const payload = await Promise.all(currentPlayers.map((pl, idx) => encryptChar(pl.n, pl.p, pool[idx])));
+      const baseUrl = window.location.href.split('#')[0];
+      document.getElementById('final-link').innerText = baseUrl + "#data=" + encodeJSON(payload);
+      document.getElementById('admin-draw-done').classList.remove('hidden');
+      api({ action: "close", pass: adminPass }).catch(() => {});
+    } catch (e) {
+      alert("เข้ารหัสไม่สำเร็จ: ต้องเปิดหน้านี้ผ่านลิงก์ https ครับ");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function randInt(max) {
+    const limit = Math.floor(4294967296 / max) * max;
+    const buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  }
+
+  async function revealChar() {
+    const typedName = normName(document.getElementById('check-name').value);
+    const pin = document.getElementById('check-pin').value.trim();
+    const box = document.getElementById('secret-box');
+    box.classList.add('hidden');
+    if (!typedName) { alert("กรุณาพิมพ์ชื่อของคุณก่อนครับ"); return; }
+    const player = gameData.find(p => normName(p.n) === typedName);
+    if (!player) { alert("ไม่พบชื่อนี้ในรายการ กรุณาพิมพ์ชื่อให้ตรงกับที่ลงทะเบียนไว้"); return; }
+    if (!/^\d{6}$/.test(pin)) { alert("กรุณากรอก PIN 6 หลักครับ"); return; }
+
+    const btn = document.getElementById('reveal-btn');
+    btn.disabled = true;
+    try {
+      document.getElementById('my-char').textContent = await decryptChar(player, pin);
+      box.classList.remove('hidden');
+    } catch (e) {
+      alert("รหัส PIN ไม่ถูกต้อง! กรุณาใส่รหัสที่คุณตั้งไว้ตอนลงทะเบียน");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function copyText(elementId) {
+    const el = document.getElementById(elementId);
+    const text = el.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => alert("คัดลอกเรียบร้อยแล้ว!"));
+    } else {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      alert("กดคัดลอกข้อความที่ถูกเลือกไว้ได้เลยครับ");
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
